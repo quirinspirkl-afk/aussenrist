@@ -4,6 +4,9 @@ import {
   ROUND_SIZE, SECONDS, TIERS, WRONG_PENALTY,
   dailyQuestions, dayNumber, goals, score, shareText, total, trainingQuestions, updateStats,
 } from "./game.js";
+import {
+  createLeague, inviteCode, joinLeague, leagueEnabled, leaveLeague, loadLeagues, newSecret, ranking, submitResult,
+} from "./league.js";
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const view = $("#view");
@@ -25,7 +28,7 @@ let ticker = null;
 function show(id) {
   clearInterval(ticker);
   view.replaceChildren($(`#${id}`).content.cloneNode(true));
-  $("#board").hidden = id === "t-start" || id === "t-final";
+  $("#board").hidden = ["t-start", "t-final", "t-league"].includes(id);
   scrollTo(0, 0);
 }
 const on = (act, handler) => $(`[data-act="${act}"]`, view).addEventListener("click", handler);
@@ -57,6 +60,8 @@ function start() {
   $('[data-act="daily"]', view).textContent = done ? "Heutiges Ergebnis" : begun ? "Weiterspielen" : `Spieltag ${day} starten`;
   on("daily", () => play("daily"));
   on("training", () => play("training"));
+  leagueButton();
+  sendResult();
   const stats = store.get("stats", NO_STATS);
   if (stats.played) {
     const streak = stats.lastDay >= day - 1 ? stats.streak : 0;
@@ -178,22 +183,149 @@ function final() {
     return li;
   }));
   on("training", () => play("training"));
+  leagueButton();
+  if (daily) sendResult();
   const share = $('[data-act="share"]', view);
   share.hidden = !daily;
-  share.addEventListener("click", async () => {
-    const text = shareText(day, results, location.origin + location.pathname);
+  share.addEventListener("click", () => shareOut(
+    shareText(day, results, location.origin + location.pathname),
+    "Ergebnis kopiert. Du kannst es jetzt einfügen.",
+    "Teilen hat nicht geklappt. Mach stattdessen einen Screenshot.",
+  ));
+  $("h1", view).focus({ preventScroll: true });
+}
+
+async function shareOut(text, copied, failed) {
+  try {
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) return await navigator.share({ text });
+    await navigator.clipboard.writeText(text);
+    fill("status", copied);
+  } catch (error) {
+    if (error.name !== "AbortError") fill("status", failed);
+  }
+}
+
+// ---------- Freundesliga ----------
+
+function leagueButton() {
+  $('[data-act="league"]', view).hidden = !leagueEnabled();
+  on("league", () => league());
+}
+
+/** Meldet das heutige Ergebnis. Klappt es nicht, wird es beim nächsten Öffnen nachgeholt. */
+async function sendResult() {
+  const secret = store.get("secret", null);
+  const day = dayNumber();
+  const { results } = savedDaily(day);
+  if (!leagueEnabled() || !secret || results.length < ROUND_SIZE || store.get("sent", 0) === day) return;
+  try {
+    if (await submitResult(secret, day, total(results), goals(results))) store.set("sent", day);
+  } catch { /* offline */ }
+}
+
+async function league(code = "") {
+  game = null;
+  resetScene();
+  show("t-league");
+  const panel = $(".panel", view);
+  const open = () => panel.isConnected; // inzwischen woanders?
+  const join = $("[data-join]", view);
+  const create = $("[data-create]", view);
+  const nick = store.get("nick", "");
+  join.elements.nick.value = create.elements.nick.value = nick;
+  join.elements.code.value = code;
+  let by = "today";
+  let leagues = [];
+
+  const draw = () => {
+    $("[data-switch]", view).hidden = !leagues.length;
+    $("[data-leagues]", view).replaceChildren(...leagues.map((l) => leagueTable(l, by, leave)));
+  };
+  const load = async () => {
+    const secret = store.get("secret", null);
+    if (!secret) return;
+    fill("status", "Tabelle wird geladen …");
     try {
-      if (navigator.share && matchMedia("(pointer: coarse)").matches) {
-        await navigator.share({ text });
-      } else {
-        await navigator.clipboard.writeText(text);
-        fill("status", "Ergebnis kopiert. Du kannst es jetzt einfügen.");
-      }
+      await sendResult();
+      leagues = await loadLeagues(secret, dayNumber());
+      if (!open()) return;
+      fill("status", "");
+      draw();
     } catch (error) {
-      if (error.name !== "AbortError") fill("status", "Teilen hat nicht geklappt. Mach stattdessen einen Screenshot.");
+      if (open()) fill("status", error.message);
+    }
+  };
+  async function leave(l) {
+    if (!confirm(`Willst du die Liga „${l.name}“ wirklich verlassen?`)) return;
+    try {
+      await leaveLeague(store.get("secret", null), l.code);
+      if (leagues.length === 1) store.set("sent", 0); // Ergebnis wurde mit gelöscht
+      await load();
+    } catch (error) {
+      if (open()) fill("status", error.message);
+    }
+  }
+  const enter = (form, request) => form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const button = $("button", form);
+    button.disabled = true;
+    try {
+      const secret = store.get("secret", null) ?? newSecret();
+      store.set("secret", secret);
+      await request(secret, form.elements);
+      store.set("nick", form.elements.nick.value.trim());
+      history.replaceState(null, "", location.pathname);
+      if (!open()) return;
+      form.reset();
+      join.elements.nick.value = create.elements.nick.value = store.get("nick", "");
+      await load();
+      if (open()) scrollTo(0, 0);
+    } catch (error) {
+      if (!open()) return;
+      fill("status", error.message);
+      $("[data-status]", view).scrollIntoView({ block: "center" });
+    } finally {
+      button.disabled = false;
     }
   });
-  $("h1", view).focus({ preventScroll: true });
+  enter(join, (secret, f) => joinLeague(secret, f.nick.value, f.code.value));
+  enter(create, (secret, f) => createLeague(secret, f.nick.value, f.name.value));
+  for (const button of view.querySelectorAll("[data-by]")) {
+    button.addEventListener("click", () => {
+      by = button.dataset.by;
+      for (const b of view.querySelectorAll("[data-by]")) b.setAttribute("aria-pressed", b === button);
+      draw();
+    });
+  }
+  if (code) join.elements.nick.focus();
+  else $("h1", view).focus({ preventScroll: true });
+  await load();
+  if (code && open() && leagues.some((l) => l.code === code)) join.elements.code.value = "";
+}
+
+function leagueTable(l, by, leave) {
+  const article = $("#t-table").content.cloneNode(true).firstElementChild;
+  $("[data-name]", article).textContent = l.name;
+  $("tbody", article).append(...ranking(l.rows, by).map((row) => {
+    const tr = document.createElement("tr");
+    tr.classList.toggle("me", row.me);
+    const points = row[by] ?? "noch nicht gespielt";
+    for (const text of [row.rank ? `${row.rank}.` : "–", row.nick, points]) {
+      const td = document.createElement("td");
+      td.textContent = text;
+      tr.append(td);
+    }
+    return tr;
+  }));
+  const invite = $('[data-act="invite"]', article);
+  invite.textContent = `Einladen: ${l.code}`;
+  invite.addEventListener("click", () => shareOut(
+    `Komm in meine Außenrist-Liga „${l.name}“. Code: ${l.code}\n${location.origin}${location.pathname}?liga=${l.code}`,
+    "Einladung kopiert. Schick sie deinen Freunden.",
+    `Teilen hat nicht geklappt. Gib deinen Freunden den Code ${l.code}.`,
+  ));
+  $('[data-act="leave"]', article).addEventListener("click", () => leave(l));
+  return article;
 }
 
 $("#home").addEventListener("click", start);
@@ -202,4 +334,6 @@ addEventListener("keydown", (event) => {
   if (event.key === "Enter" && !event.repeat) skipShot();
 });
 drawScene(canvas);
-start();
+const invited = leagueEnabled() ? inviteCode(location.search) : "";
+if (invited) league(invited);
+else start();
