@@ -122,6 +122,21 @@ function ask() {
   tick();
 }
 
+/** Schließt die Handytastatur und wartet, bis sie weg ist (höchstens 0,8 s). */
+function closeKeyboard() {
+  const port = window.visualViewport;
+  const covered = () => port && innerHeight - port.height * port.scale > 100;
+  const wait = covered();
+  document.activeElement?.blur();
+  if (!wait) return Promise.resolve();
+  return new Promise((resolve) => {
+    const check = () => { if (!covered()) end(); };
+    const end = () => { clearTimeout(timer); port.removeEventListener("resize", check); resolve(); };
+    const timer = setTimeout(end, 800);
+    port.addEventListener("resize", check);
+  });
+}
+
 async function finish(question, index, reason) {
   clearInterval(ticker);
   const current = game;
@@ -134,7 +149,8 @@ async function finish(question, index, reason) {
   }
 
   for (const el of view.querySelectorAll("input, button")) el.disabled = true;
-  document.activeElement?.blur(); // schließt die Handytastatur, damit das Tor sichtbar ist
+  await closeKeyboard(); // sonst läuft der Schuss hinter der Handytastatur ab
+  if (game !== current) return;
   canvas.scrollIntoView({ block: "end" });
   await shoot(result.tier);
   if (game !== current) return; // inzwischen zur Startseite gewechselt

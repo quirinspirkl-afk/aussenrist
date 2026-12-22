@@ -329,9 +329,9 @@ function draw(now) {
 
   // Kamera: fährt heran und wackelt beim Einschlag.
   if (shot) {
-    const zoom = 1 + 0.11 * smooth(span(t, KICK, landing(shot))) * (shot === OVER ? 0.3 : 1);
+    const zoom = 1 + (calm.matches ? 0 : 0.11) * smooth(span(t, KICK, landing(shot))) * (shot === OVER ? 0.3 : 1);
     const age = t - landing(shot);
-    const shake = age > 0 ? shot.shake * Math.exp(-age * 7) : 0;
+    const shake = age > 0 && !calm.matches ? shot.shake * Math.exp(-age * 7) : 0;
     const fx = 400, fy = 110; // mittig, sonst rutscht auf dem Handy ein Pfosten aus dem Bild
     ctx.translate(fx + Math.sin(t * 91) * shake, fy + Math.cos(t * 77) * shake);
     ctx.scale(zoom, zoom);
@@ -378,8 +378,9 @@ function finish() {
 const seconds = () => performance.now() / 1000;
 function loop() {
   draw(seconds());
-  // Wer weniger Bewegung möchte, bekommt nur einzelne Standbilder.
-  frame = calm.matches ? 0 : requestAnimationFrame(loop);
+  // Bei "Bewegung reduzieren" läuft nur der Schuss selbst, ohne Kamerafahrt,
+  // Wackeln und Konfetti. Dazwischen steht das Bild still.
+  frame = calm.matches && !done ? 0 : requestAnimationFrame(loop);
 }
 
 export function drawScene(element) {
@@ -390,7 +391,7 @@ export function drawScene(element) {
     size = { w: canvas.clientWidth, h: canvas.clientHeight, dpr };
     canvas.width = Math.round(size.w * dpr);
     canvas.height = Math.round(size.h * dpr);
-    draw(calm.matches && shot ? startedAt + length(shot) : seconds());
+    draw(seconds());
   }).observe(canvas);
   calm.addEventListener("change", () => { if (!frame) loop(); });
   loop();
@@ -401,19 +402,14 @@ export function shoot(tier) {
   shot = tier < 0 ? OVER : SHOTS[tier];
   startedAt = seconds();
   const colors = ["#ff7a1a", "#ffd23f", "#fff", "#8f6ff0"];
-  bits = Array.from({ length: shot.confetti }, (_, i) => ({
+  bits = Array.from({ length: calm.matches ? 0 : shot.confetti }, (_, i) => ({
     x: i % 2 ? 150 : 650, y: 215,
     vx: (i % 2 ? 1 : -1) * (Math.random() * 330 - 50), vy: -130 - Math.random() * 230,
     w: 3 + Math.random() * 6, color: colors[i % 4],
   }));
-  if (calm.matches) {
-    startedAt -= length(shot);
-    bits = [];
-    draw(seconds());
-    return Promise.resolve();
-  }
   return new Promise((resolve) => {
     done = resolve;
+    if (!frame) loop();
     // Ein Tab im Hintergrund zeichnet nicht, das Spiel soll trotzdem weitergehen.
     setTimeout(() => { if (done === resolve) finish(); }, length(shot) * 1000 + 500);
   });
