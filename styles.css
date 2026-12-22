@@ -30,6 +30,7 @@ h1:focus { outline: none; }
   width: 100%; max-width: 46rem; min-height: 4.25rem; margin: 0 auto; padding: .5rem 1.25rem;
 }
 .brand { background: none; padding: .5rem 0; font: 800 1.5rem/1 var(--head); }
+.brand.back { min-height: 2.75rem; padding: 0 1rem; border-radius: 6px; background: var(--night-2); font: 700 1.0625rem/1 var(--text); white-space: nowrap; }
 .board { display: flex; gap: 1.25rem; text-align: right; }
 .board dt { font-size: .8125rem; line-height: 1.2; color: var(--soft); }
 .board dd { font: 800 1.375rem/1.1 var(--head); font-variant-numeric: tabular-nums; }
