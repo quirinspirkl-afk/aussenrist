@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Außenrist · Das tägliche Fußball-Quiz</title>
+  <meta name="description" content="Sieben Fußballfragen am Tag. Je seltener deine Antwort, desto schöner das Tor.">
+  <meta name="theme-color" content="#1d1238">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta property="og:title" content="Außenrist · Das tägliche Fußball-Quiz">
+  <meta property="og:description" content="Sieben Fragen am Tag. Je seltener deine Antwort, desto schöner das Tor.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="bar">
+    <button class="brand" id="home" type="button" aria-label="Außenrist, zur Startseite">Außenrist</button>
+    <dl class="board" id="board" hidden>
+      <div><dt>Frage</dt><dd id="b-question">1/7</dd></div>
+      <div><dt>Tore</dt><dd id="b-goals">0</dd></div>
+      <div><dt>Punkte</dt><dd id="b-points">0</dd></div>
+    </dl>
+  </header>
+
+  <main id="view"></main>
+
+  <div class="scene" aria-hidden="true">
+    <canvas id="scene"></canvas>
+  </div>
+
+  <template id="t-start">
+    <section class="panel start">
+      <h1>Sag, was sonst keiner sagt.</h1>
+      <p class="lead">Sieben Fußballfragen am Tag, je 25 Sekunden. Viele Antworten sind richtig. Je seltener deine ist, desto schöner das Tor.</p>
+      <div class="actions">
+        <button class="primary" data-act="daily" type="button"></button>
+        <button class="secondary" data-act="training" type="button">Training</button>
+      </div>
+      <p class="stats" data-stats></p>
+      <p class="source">Antwortlisten teils aus der <a href="https://de.wikipedia.org/">deutschen Wikipedia</a>, bearbeitet, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.de">CC BY-SA 4.0</a></p>
+    </section>
+  </template>
+
+  <template id="t-question">
+    <section class="panel">
+      <h1 data-q></h1>
+      <p class="hint" data-hint></p>
+      <form autocomplete="off">
+        <label class="sr" for="answer">Deine Antwort</label>
+        <input id="answer" type="text" placeholder="Deine Antwort" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="60">
+        <button class="primary" type="submit">Schießen</button>
+      </form>
+      <div class="clock"><div class="track"><div class="fill"></div></div><span data-seconds></span></div>
+      <div class="below">
+        <p role="status" data-feedback></p>
+        <button class="link" data-act="skip" type="button">Weiß ich nicht</button>
+      </div>
+    </section>
+  </template>
+
+  <template id="t-result">
+    <section class="panel result">
+      <h1 tabindex="-1"><span data-tier></span> <span class="points" data-points></span></h1>
+      <p class="lead" data-text></p>
+      <p class="hint" data-rare></p>
+      <button class="primary" data-act="next" type="button"></button>
+    </section>
+  </template>
+
+  <template id="t-final">
+    <section class="panel final">
+      <h1 tabindex="-1" data-title></h1>
+      <p class="lead" data-text></p>
+      <ol class="recap" data-recap></ol>
+      <div class="actions" data-actions>
+        <button class="primary" data-act="share" type="button">Ergebnis teilen</button>
+        <button class="secondary" data-act="training" type="button">Training</button>
+      </div>
+      <p class="hint" role="status" data-status></p>
+    </section>
+  </template>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

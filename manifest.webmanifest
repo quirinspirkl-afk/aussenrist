@@ -1,0 +1,11 @@
+{
+  "name": "Außenrist",
+  "short_name": "Außenrist",
+  "description": "Das tägliche Fußball-Quiz",
+  "lang": "de",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#1d1238",
+  "theme_color": "#1d1238",
+  "icons": [{ "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }]
+}
