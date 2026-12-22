@@ -54,6 +54,23 @@ main { min-height: 21rem; /* hält das Tor zwischen Frage und Ergebnis gleich gr
 .link { background: none; min-height: 2.75rem; padding: 0; text-decoration: underline; text-underline-offset: .2em; white-space: nowrap; }
 
 form { display: flex; gap: .5rem; margin-top: 1rem; }
+.league-form { flex-direction: column; align-items: flex-start; gap: .75rem; margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid var(--night-2); }
+.league-form label { display: block; width: 100%; max-width: 24rem; }
+.league-form input { display: block; width: 100%; margin-top: .25rem; }
+.league-form [name="code"] { text-transform: uppercase; }
+h2 { margin: 0; font: 800 1.5rem/1.15 var(--head); overflow-wrap: anywhere; }
+.league { margin-top: 1.5rem; }
+.league table { width: 100%; margin-top: .5rem; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.league th { font-size: .8125rem; font-weight: 400; color: var(--soft); text-align: left; }
+.league th, .league td { padding: .625rem .5rem; border-bottom: 1px solid var(--night-2); }
+.league th:first-child, .league td:first-child { width: 4rem; }
+.league th:last-child, .league td:last-child { text-align: right; }
+.league td { overflow-wrap: anywhere; }
+.league .me { background: var(--night-2); font-weight: 700; }
+.league .below { margin-top: .75rem; }
+.switch { display: flex; gap: .25rem; margin-top: 1rem; }
+.switch button { min-height: 2.75rem; padding: 0 1.25rem; border-radius: 6px; background: var(--night-2); font-weight: 700; }
+.switch [aria-pressed="true"] { background: var(--chalk); color: var(--night); }
 input {
   flex: 1; min-width: 0; min-height: 3.25rem; padding: 0 1rem;
   border: 0; border-radius: 6px; background: var(--chalk); color: var(--night);

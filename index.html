@@ -36,6 +36,7 @@
       <div class="actions">
         <button class="primary" data-act="daily" type="button"></button>
         <button class="secondary" data-act="training" type="button">Training</button>
+        <button class="secondary" data-act="league" type="button">Freundesliga</button>
       </div>
       <p class="stats" data-stats></p>
       <p class="source">Antwortlisten teils aus der <a href="https://de.wikipedia.org/">deutschen Wikipedia</a>, bearbeitet, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.de">CC BY-SA 4.0</a></p>
@@ -75,10 +76,50 @@
       <ol class="recap" data-recap></ol>
       <div class="actions" data-actions>
         <button class="primary" data-act="share" type="button">Ergebnis teilen</button>
+        <button class="secondary" data-act="league" type="button">Freundesliga</button>
         <button class="secondary" data-act="training" type="button">Training</button>
       </div>
       <p class="hint" role="status" data-status></p>
     </section>
+  </template>
+
+  <template id="t-league">
+    <section class="panel">
+      <h1 tabindex="-1">Freundesliga</h1>
+      <p class="hint" role="status" data-status></p>
+      <div class="switch" data-switch hidden>
+        <button type="button" data-by="today" aria-pressed="true">Heute</button>
+        <button type="button" data-by="total" aria-pressed="false">Gesamt</button>
+      </div>
+      <div data-leagues></div>
+      <form class="league-form" data-join>
+        <h2>Liga beitreten</h2>
+        <label>Code <input name="code" required maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+        <label>Dein Spitzname <input name="nick" required maxlength="16" autocomplete="off"></label>
+        <button class="primary" type="submit">Beitreten</button>
+      </form>
+      <form class="league-form" data-create>
+        <h2>Neue Liga gründen</h2>
+        <label>Name der Liga <input name="name" required maxlength="24" autocomplete="off"></label>
+        <label>Dein Spitzname <input name="nick" required maxlength="16" autocomplete="off"></label>
+        <button class="primary" type="submit">Liga gründen</button>
+      </form>
+      <p class="source">Spitzname und Punkte werden online gespeichert und sind für alle in deiner Liga sichtbar. Wenn du deine letzte Liga verlässt, werden sie gelöscht.</p>
+    </section>
+  </template>
+
+  <template id="t-table">
+    <article class="league">
+      <h2 data-name></h2>
+      <table>
+        <thead><tr><th scope="col">Platz</th><th scope="col">Name</th><th scope="col">Punkte</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="below">
+        <button class="secondary" data-act="invite" type="button"></button>
+        <button class="link" data-act="leave" type="button">Liga verlassen</button>
+      </div>
+    </article>
   </template>
 
   <script type="module" src="js/main.js"></script>
