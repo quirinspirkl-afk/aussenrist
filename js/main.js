@@ -28,6 +28,14 @@ let ticker = null;
 function show(id) {
   clearInterval(ticker);
   view.replaceChildren($(`#${id}`).content.cloneNode(true));
+  // Oben links steht auf der Startseite der Name, sonst der Zurück-Knopf. Ein Eintrag
+  // im Verlauf sorgt dafür, dass auch die Zurück-Geste des Handys zur Startseite führt.
+  const home = $("#home");
+  const away = id !== "t-start";
+  home.textContent = away ? "← Zurück" : "Außenrist";
+  home.setAttribute("aria-label", away ? "Zurück zur Startseite" : "Außenrist");
+  home.classList.toggle("back", away);
+  if (away && !history.state?.away) history.pushState({ away: true }, "");
   $("#board").hidden = ["t-start", "t-final", "t-league"].includes(id);
   scrollTo(0, 0);
 }
@@ -290,7 +298,7 @@ async function league(code = "") {
       store.set("secret", secret);
       await request(secret, form.elements);
       store.set("nick", form.elements.nick.value.trim());
-      history.replaceState(null, "", location.pathname);
+      history.replaceState(history.state, "", location.pathname);
       if (!open()) return;
       form.reset();
       join.elements.nick.value = create.elements.nick.value = store.get("nick", "");
@@ -344,7 +352,15 @@ function leagueTable(l, by, leave) {
   return article;
 }
 
-$("#home").addEventListener("click", start);
+$("#home").addEventListener("click", () => {
+  if (history.state?.away) history.back(); // löst popstate aus
+  else start();
+});
+addEventListener("popstate", () => {
+  if (history.state?.away) return history.back(); // "Vorwärts" führt nirgendwohin
+  history.replaceState(null, "", location.pathname);
+  start();
+});
 canvas.addEventListener("click", skipShot);
 addEventListener("keydown", (event) => {
   if (event.key === "Enter" && !event.repeat) skipShot();
